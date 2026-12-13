@@ -78,6 +78,7 @@ npx vitest run
 VS Code 1.96.4 をダウンロードし、Playwright で実際の拡張機能を操作します。
 Linux ではディスプレイが必要です（例: `xvfb-run -a npm run test:e2e:vscode`）。
 `VSCODE_EXECUTABLE_PATH` で既存の VS Code 実行ファイルも指定できます。
+テストは AI 機能とインストール済み拡張機能を無効化した独立プロファイルを使用し、開発中の拡張機能はロードします。
 使い捨ての GitHub ホスト Linux ランナーでは、ダウンロードされた VS Code の
 サンドボックスヘルパーが未設定のため `VSCODE_DISABLE_SANDBOX=1` を指定します。
 この設定はテストプロセスの Electron サンドボックスを無効にするため、
@@ -88,6 +89,14 @@ PR の **VS Code GUI tests** チェックは Windows と Linux で個別に実�
 スクリーンショット（取得可能な場合は失敗時も）を確認できます。成果物は 14 日で期限切れになり、
 GitHub へのサインインとリポジトリへのアクセス権が必要です。画像は PR に直接埋め込まれません。
 テスト開始前のセットアップ失敗時はジョブログを確認してください。
+
+## Marketplace リリース
+
+Organization の Actions secret `VSCE_PAT` をこのリポジトリで使用できるようにしてください。
+Marketplace の publisher ID は `akiega` です。GitHub Release の公開時に
+ユニットテストと Windows/Linux の GUI テストを実行し、成功した場合のみ VSIX を公開します。
+リリースタグは `package.json` のバージョンと一致させてください（`v` 接頭辞は任意）。
+GitHub のプレリリースは Marketplace に公開しません。
 
 ## License
 
