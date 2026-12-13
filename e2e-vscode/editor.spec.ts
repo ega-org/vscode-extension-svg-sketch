@@ -24,16 +24,22 @@ test("draw, save, undo, redo and reopen an SVG in VS Code", async ({}, testInfo)
   const executable = process.env.VSCODE_EXECUTABLE_PATH || await downloadAndUnzipVSCode("1.96.4");
   const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "svg-sketch-gui-"));
   const workspace = path.join(tempDir, "workspace");
+  const userDataDir = path.join(tempDir, "user-data");
   const svgPath = path.join(workspace, "images", "diagram.svg");
   await fs.mkdir(workspace, { recursive: true });
+  await fs.mkdir(path.join(userDataDir, "User"), { recursive: true });
+  await fs.writeFile(path.join(userDataDir, "User", "settings.json"), JSON.stringify({
+    "chat.disableAIFeatures": true,
+  }));
 
   const port = await unusedPort();
   const child: ChildProcess = spawn(executable, [
     workspace,
     `--extensionDevelopmentPath=${path.resolve(".")}`,
-    `--user-data-dir=${path.join(tempDir, "user-data")}`,
+    `--user-data-dir=${userDataDir}`,
     `--extensions-dir=${path.join(tempDir, "extensions")}`,
     `--remote-debugging-port=${port}`,
+    "--disable-extensions",
     "--skip-welcome",
     "--skip-release-notes",
     "--disable-workspace-trust",
@@ -124,16 +130,6 @@ test("draw, save, undo, redo and reopen an SVG in VS Code", async ({}, testInfo)
     await editor.locator("#btn-undo").click();
     await saveAndExpectShapes(["rect"]);
   } catch (error) {
-    try {
-      const logDir = path.join(tempDir, "user-data", "logs");
-      const sessions = await fs.readdir(logDir);
-      const session = sessions.sort().at(-1);
-      if (!session) throw new Error("No VS Code log session found");
-      const rendererLog = await fs.readFile(path.join(logDir, session, "window1", "renderer.log"), "utf8");
-      await testInfo.attach("VS Code renderer log", { body: Buffer.from(rendererLog), contentType: "text/plain" });
-    } catch (logError) {
-      console.error("Could not capture renderer log:", logError);
-    }
     if (page && !page.isClosed()) {
       try {
         await testInfo.attach("failure screenshot", { body: await page.screenshot({ timeout: 5_000 }), contentType: "image/png" });
@@ -143,6 +139,16 @@ test("draw, save, undo, redo and reopen an SVG in VS Code", async ({}, testInfo)
     }
     throw error;
   } finally {
+    try {
+      const logDir = path.join(userDataDir, "logs");
+      const sessions = await fs.readdir(logDir);
+      const session = sessions.sort().at(-1);
+      if (!session) throw new Error("No VS Code log session found");
+      const rendererLog = await fs.readFile(path.join(logDir, session, "window1", "renderer.log"), "utf8");
+      await testInfo.attach("VS Code renderer log", { body: Buffer.from(rendererLog), contentType: "text/plain" });
+    } catch (logError) {
+      console.error("Could not capture renderer log:", logError);
+    }
     await testInfo.attach("VS Code log", { body: Buffer.from(log), contentType: "text/plain" });
     await browser?.close();
     if (child.pid && child.exitCode === null && child.signalCode === null) {

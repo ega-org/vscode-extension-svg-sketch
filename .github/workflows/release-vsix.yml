@@ -1,6 +1,8 @@
 name: Release VSIX
 
 on:
+  release:
+    types: [published]
   push:
     branches:
       - main
@@ -9,6 +11,7 @@ on:
 
 jobs:
   build-vsix:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write  # release/ へのコミット & プッシュに必要
@@ -47,3 +50,71 @@ jobs:
             git commit -m "chore: update VSIX release [skip ci]"
             git push
           fi
+
+  release-gui:
+    if: github.event_name == 'release' && github.event.release.prerelease == false
+    uses: ./.github/workflows/gui-tests.yml
+    permissions:
+      contents: read
+
+  release-package:
+    if: github.event_name == 'release' && github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - name: Validate release metadata
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node -e '
+            const manifest = require("./package.json");
+            const tag = process.env.RELEASE_TAG;
+            if (!manifest.publisher) throw new Error("Set the Marketplace publisher in package.json before publishing.");
+            if (tag !== manifest.version && tag !== `v${manifest.version}`) {
+              throw new Error(`Release tag ${tag} does not match package version ${manifest.version}.`);
+            }
+          '
+      - name: Run unit tests
+        run: npm test
+      - name: Build and package VSIX
+        run: |
+          npm run build
+          npx vsce package --out "$RUNNER_TEMP/extension.vsix"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-vsix
+          path: ${{ runner.temp }}/extension.vsix
+          if-no-files-found: error
+
+  publish-marketplace:
+    if: github.event_name == 'release' && github.event.release.prerelease == false
+    needs: [release-gui, release-package]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: marketplace-vsix
+          path: ${{ runner.temp }}/marketplace-package
+      - name: Publish VSIX to Marketplace
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx vsce publish --packagePath "$RUNNER_TEMP/marketplace-package/extension.vsix"

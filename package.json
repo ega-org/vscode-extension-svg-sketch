@@ -1,12 +1,13 @@
 {
   "name": "svg-sketch",
+  "publisher": "akiega",
   "displayName": "SVG Sketch",
   "description": "Canvas-based SVG diagram editor for creating and editing .svg files in VS Code",
   "version": "0.0.1",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/AkiEga/vscode-extension-svg-sketch.git"
+    "url": "https://github.com/ega-org/vscode-extension-svg-sketch.git"
   },
   "engines": {
     "vscode": "^1.86.0"

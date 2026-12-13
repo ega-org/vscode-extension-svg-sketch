@@ -91,6 +91,8 @@ For the extension GUI, build first and run `npm run test:e2e:vscode`. It downloa
 VS Code 1.96.4 and drives the real extension through Playwright; Linux requires
 a display (for example `xvfb-run -a npm run test:e2e:vscode`).
 Set `VSCODE_EXECUTABLE_PATH` to use an existing VS Code executable instead.
+The test uses an isolated profile with AI features and installed extensions disabled;
+the extension under development is still loaded.
 On the disposable GitHub-hosted Linux runner, the workflow sets
 `VSCODE_DISABLE_SANDBOX=1` because the downloaded VS Code sandbox helper is not
 configured. This disables Electron's sandbox for the test process; do not use
@@ -102,6 +104,14 @@ Playwright HTML report and screenshots, including a failure screenshot when
 capture is possible. Artifacts expire after 14 days and require GitHub sign-in
 and access to the repository; screenshots are not embedded directly in the PR.
 If setup fails before the test starts, inspect the job logs instead.
+
+## Marketplace release
+
+Make the organization Actions secret `VSCE_PAT` available to this repository.
+The Marketplace publisher ID is `akiega`. Publishing a GitHub
+Release runs the unit and Windows/Linux GUI tests, then publishes the packaged
+VSIX only if they pass. The release tag must match the package version, with an
+optional `v` prefix. GitHub pre-releases are not published to Marketplace.
 
 ## License
 
